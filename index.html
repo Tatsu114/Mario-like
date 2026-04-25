@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mario-like Complete</title>
+<style>
+body { margin:0; overflow:hidden; background:#87CEEB; font-family:sans-serif; }
+#game { position:relative; width:100vw; height:100vh; overflow:hidden; }
+
+.player {
+  width:40px; height:40px;
+  background:red;
+  position:absolute;
+}
+
+.enemy {
+  width:40px; height:40px;
+  background:brown;
+  position:absolute;
+}
+
+.coin {
+  width:20px; height:20px;
+  background:gold;
+  border-radius:50%;
+  position:absolute;
+}
+
+.ground {
+  position:absolute;
+  bottom:0;
+  width:2000px;
+  height:40px;
+  background:green;
+}
+
+#ui {
+  position:absolute;
+  top:10px;
+  left:10px;
+  color:white;
+  font-size:20px;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="player" class="player"></div>
+  <div id="ground" class="ground"></div>
+  <div id="ui">Score: 0</div>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const ui = document.getElementById("ui");
+
+let px = 100;
+let py = 0;
+let vx = 0;
+let vy = 0;
+
+let gravity = 0.8;
+let jumpPower = 15;
+let onGround = true;
+let score = 0;
+let cameraX = 0;
+
+let keys = {};
+
+// 敵とコイン
+let enemies = [];
+let coins = [];
+
+function spawnEnemy(x) {
+  let e = document.createElement("div");
+  e.className = "enemy";
+  document.getElementById("game").appendChild(e);
+  enemies.push({el:e, x:x, y:0, alive:true});
+}
+
+function spawnCoin(x, y) {
+  let c = document.createElement("div");
+  c.className = "coin";
+  document.getElementById("game").appendChild(c);
+  coins.push({el:c, x:x, y:y, taken:false});
+}
+
+// 初期配置
+spawnEnemy(400);
+spawnEnemy(700);
+spawnCoin(300,100);
+spawnCoin(600,150);
+
+document.addEventListener("keydown", e => keys[e.code] = true);
+document.addEventListener("keyup", e => keys[e.code] = false);
+
+function update() {
+  // 横移動
+  if (keys["ArrowRight"]) vx = 5;
+  else if (keys["ArrowLeft"]) vx = -5;
+  else vx = 0;
+
+  // ジャンプ
+  if (keys["Space"] && onGround) {
+    vy = jumpPower;
+    onGround = false;
+  }
+
+  // 重力
+  vy -= gravity;
+  py += vy;
+
+  // 地面判定
+  if (py <= 0) {
+    py = 0;
+    vy = 0;
+    onGround = true;
+  }
+
+  px += vx;
+
+  // カメラ（スクロール）
+  cameraX = px - 100;
+
+  // プレイヤー描画
+  player.style.left = (px - cameraX) + "px";
+  player.style.bottom = py + "px";
+
+  // 敵処理
+  enemies.forEach(e => {
+    if (!e.alive) return;
+
+    e.el.style.left = (e.x - cameraX) + "px";
+    e.el.style.bottom = e.y + "px";
+
+    // 衝突判定
+    if (Math.abs(px - e.x) < 30 && Math.abs(py - e.y) < 30) {
+      if (vy < 0) {
+        e.alive = false;
+        e.el.remove();
+        vy = 10;
+        score += 100;
+      } else {
+        alert("ゲームオーバー");
+        location.reload();
+      }
+    }
+  });
+
+  // コイン処理
+  coins.forEach(c => {
+    if (c.taken) return;
+
+    c.el.style.left = (c.x - cameraX) + "px";
+    c.el.style.bottom = c.y + "px";
+
+    if (Math.abs(px - c.x) < 20 && Math.abs(py - c.y) < 20) {
+      c.taken = true;
+      c.el.remove();
+      score += 50;
+    }
+  });
+
+  ui.innerText = "Score: " + score;
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
